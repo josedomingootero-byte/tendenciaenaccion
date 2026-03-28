@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafío: ¿Sabes reconocer cada tendencia?</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap');
+        
+        body { 
+            font-family: 'Plus+Jakarta+Sans', sans-serif; 
+            background-color: #f1f5f9;
+            user-select: none;
+        }
+
+        .drop-zone {
+            transition: all 0.3s ease;
+            min-height: 120px;
+        }
+
+        .drop-zone.drag-over {
+            background-color: #e2e8f0;
+            border-color: #6366f1;
+            transform: scale(1.02);
+        }
+
+        .action-card {
+            cursor: grab;
+            transition: all 0.2s ease;
+            touch-action: none;
+        }
+
+        .action-card:active {
+            cursor: grabbing;
+        }
+
+        .action-card.dragging {
+            opacity: 0.5;
+            transform: scale(0.95);
+        }
+
+        .category-header {
+            border-bottom: 3px solid transparent;
+        }
+
+        @keyframes success-pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .correct-match {
+            animation: success-pop 0.4s ease-out;
+            background-color: #dcfce7 !important;
+            border-color: #22c55e !important;
+        }
+
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .animate-bounce-slow {
+            animation: bounce-slow 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-slate-900">
+
+    <!-- Banner Superior -->
+    <header class="bg-indigo-700 text-white py-6 px-6 shadow-md">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="text-center md:text-left">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">¿Sabes reconocer cada tendencia en acción?</h1>
+                <p class="text-indigo-100 text-sm mt-1">Arrastra las acciones empresariales a su categoría correspondiente.</p>
+            </div>
+            <div class="flex items-center gap-6">
+                <div class="text-center">
+                    <span class="block text-xs uppercase font-bold opacity-70">Intentos</span>
+                    <span id="attempts-display" class="text-2xl font-black">3 / 3</span>
+                </div>
+                <div class="h-10 w-px bg-indigo-500 hidden md:block"></div>
+                <div class="text-center">
+                    <span class="block text-xs uppercase font-bold opacity-70">Aciertos</span>
+                    <span id="score-display" class="text-2xl font-black text-emerald-400">0 / 10</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 md:p-8">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            
+            <!-- Zona de Tarjetas (Acciones) -->
+            <section class="lg:col-span-1 space-y-4">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+                    <h2 class="font-bold text-slate-700 mb-4 flex items-center gap-2">
+                        <i data-lucide="layout-list" class="w-5 h-5"></i>
+                        Acciones Pendientes
+                    </h2>
+                    <div id="cards-container" class="space-y-3 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
+                        <!-- Las tarjetas se generan aquí vía JS -->
+                    </div>
+                </div>
+                
+                <!-- Botón de validación (Solo visible tras mover tarjetas) -->
+                <button id="validate-btn" onclick="checkAnswers()" class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg transition-all transform active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i data-lucide="check-circle"></i>
+                    Validar Clasificación
+                </button>
+            </section>
+
+            <!-- Zona de Categorías (Drop Targets) -->
+            <section class="lg:col-span-3">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="categories-container">
+                    <!-- Categorías generadas vía JS -->
+                </div>
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- Modal de Feedback Final -->
+    <div id="feedback-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-fade-in">
+            <div class="p-8">
+                <div id="modal-header" class="text-center mb-6">
+                    <div id="modal-icon" class="w-20 h-20 rounded-full mx-auto flex items-center justify-center mb-4">
+                        <!-- Icono de éxito o fallo -->
+                    </div>
+                    <h2 id="modal-title" class="text-3xl font-black text-slate-800">¡Resultados!</h2>
+                    <p id="modal-subtitle" class="text-slate-500 mt-2">Aquí tienes la retroalimentación de tu desempeño.</p>
+                </div>
+
+                <div id="feedback-content" class="space-y-4 mb-8">
+                    <!-- Retroalimentación detallada aquí -->
+                </div>
+
+                <button onclick="location.reload()" class="w-full py-4 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-2xl transition-colors">
+                    Intentar de nuevo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Datos del Juego
+        const categories = [
+            { id: 'cat1', name: 'Reingeniería / Outsourcing', color: 'border-blue-500', bg: 'bg-blue-50' },
+            { id: 'cat2', name: 'Benchmarking / Empowerment', color: 'border-indigo-500', bg: 'bg-indigo-50' },
+            { id: 'cat3', name: 'JIT / Kaizen', color: 'border-red-500', bg: 'bg-red-50' },
+            { id: 'cat4', name: 'Outplacement / Downsizing', color: 'border-orange-500', bg: 'bg-orange-50' },
+            { id: 'cat5', name: 'Tendencias Blandas (ESG)', color: 'border-emerald-500', bg: 'bg-emerald-50' }
+        ];
+
+        const actions = [
+            { id: 1, text: "Contratar a una empresa externa para la limpieza y seguridad.", category: "cat1", concept: "Outsourcing", feedback: "Has delegado procesos no críticos a terceros especializados." },
+            { id: 2, text: "Rediseñar desde cero el proceso de logística para reducir tiempos en 80%.", category: "cat1", concept: "Reingeniería", feedback: "Busca un cambio radical y espectacular en el rendimiento." },
+            { id: 3, text: "Analizar cómo Apple gestiona su cadena de suministro para aplicarlo.", category: "cat2", concept: "Benchmarking", feedback: "Estudio de las mejores prácticas de líderes del sector." },
+            { id: 4, text: "Permitir que los operarios detengan la línea si detectan un error sin avisar al jefe.", category: "cat2", concept: "Empowerment", feedback: "Delegación de autoridad y poder de decisión al equipo." },
+            { id: 5, text: "Recibir piezas de los proveedores justo 2 horas antes de entrar a producción.", category: "cat3", concept: "Just In Time", feedback: "Elimina inventarios innecesarios (desperdicio)." },
+            { id: 6, text: "Implementar sugerencias diarias del personal para mejorar el orden del taller.", category: "cat3", concept: "Kaizen", feedback: "Pequeñas mejoras continuas realizadas por todos." },
+            { id: 7, text: "Reducir la plantilla en un 15% para ajustar los costos tras una crisis.", category: "cat4", concept: "Downsizing", feedback: "Reducción estratégica del tamaño de la organización." },
+            { id: 8, text: "Pagar un curso de recolocación laboral a los empleados despedidos.", category: "cat4", concept: "Outplacement", feedback: "Apoyo a la transición profesional de ex-empleados." },
+            { id: 9, text: "Eliminar el uso de plásticos en la oficina y usar energía solar.", category: "cat5", concept: "Sustentabilidad (E)", feedback: "Foco en el impacto ambiental y responsabilidad planetaria." },
+            { id: 10, text: "Crear un programa de yoga y flexibilidad horaria para los empleados.", category: "cat5", concept: "Gestión del Estrés", feedback: "Tendencia blanda enfocada en el bienestar del talento." }
+        ];
+
+        let attempts = 3;
+        let score = 0;
+        let draggedItem = null;
+
+        // Inicialización
+        function init() {
+            renderCategories();
+            renderCards();
+            updateStats();
+            lucide.createIcons();
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('categories-container');
+            categories.forEach(cat => {
+                container.innerHTML += `
+                    <div class="bg-white rounded-2xl shadow-sm border-t-4 ${cat.color} overflow-hidden flex flex-col">
+                        <div class="p-4 ${cat.bg} border-b border-slate-100">
+                            <h3 class="font-bold text-slate-800 text-sm">${cat.name}</h3>
+                        </div>
+                        <div id="${cat.id}" class="drop-zone p-4 flex-grow space-y-2 flex flex-col" 
+                             ondragover="allowDrop(event)" 
+                             ondragleave="handleDragLeave(event)" 
+                             ondrop="handleDrop(event)">
+                            <div class="empty-msg text-[10px] text-slate-300 italic text-center py-4 pointer-events-none">Suelta aquí las tarjetas...</div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function renderCards() {
+            const container = document.getElementById('cards-container');
+            // Mezclamos las tarjetas para que no aparezcan en orden
+            const shuffled = [...actions].sort(() => Math.random() - 0.5);
+            shuffled.forEach(action => {
+                container.innerHTML += `
+                    <div id="action-${action.id}" 
+                         class="action-card bg-white p-4 rounded-xl border border-slate-200 shadow-sm text-xs font-medium leading-tight hover:border-indigo-300 hover:shadow-md active:cursor-grabbing"
+                         draggable="true" 
+                         ondragstart="handleDragStart(event, ${action.id})"
+                         ondragend="handleDragEnd(event)">
+                        ${action.text}
+                    </div>
+                `;
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('attempts-display').innerText = `${attempts} / 3`;
+            document.getElementById('score-display').innerText = `${score} / 10`;
+        }
+
+        // Eventos de Drag & Drop
+        function handleDragStart(e, id) {
+            draggedItem = document.getElementById(`action-${id}`);
+            e.dataTransfer.setData("text/plain", id);
+            setTimeout(() => draggedItem.classList.add('dragging'), 0);
+        }
+
+        function handleDragEnd(e) {
+            draggedItem.classList.remove('dragging');
+        }
+
+        function allowDrop(e) {
+            e.preventDefault();
+            const zone = e.currentTarget;
+            zone.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const zone = e.currentTarget;
+            zone.classList.remove('drag-over');
+            
+            const actionId = e.dataTransfer.getData("text/plain");
+            const card = document.getElementById(`action-${actionId}`);
+            
+            if (card) {
+                // Remove from previous parent if needed
+                const emptyMsg = zone.querySelector('.empty-msg');
+                if (emptyMsg) emptyMsg.style.display = 'none';
+                zone.appendChild(card);
+            }
+        }
+
+        // Lógica de Validación
+        function checkAnswers() {
+            if (attempts <= 0) return;
+
+            let currentScore = 0;
+            const zones = document.querySelectorAll('.drop-zone');
+            const feedbackItems = [];
+
+            zones.forEach(zone => {
+                const categoryId = zone.id;
+                const cards = zone.querySelectorAll('.action-card');
+                
+                cards.forEach(card => {
+                    const id = parseInt(card.id.replace('action-', ''));
+                    const actionData = actions.find(a => a.id === id);
+                    
+                    if (actionData.category === categoryId) {
+                        currentScore++;
+                        card.classList.add('correct-match');
+                        feedbackItems.push({ ...actionData, correct: true });
+                    } else {
+                        feedbackItems.push({ ...actionData, correct: false });
+                    }
+                });
+            });
+
+            score = currentScore;
+            updateStats();
+
+            if (score === 10) {
+                showModal(true, feedbackItems);
+            } else {
+                attempts--;
+                updateStats();
+                if (attempts === 0) {
+                    showModal(false, feedbackItems);
+                } else {
+                    alert(`Has acertado ${score} de 10. ¡Te quedan ${attempts} intentos! Los aciertos se han marcado en verde.`);
+                }
+            }
+        }
+
+        function showModal(win, items) {
+            const modal = document.getElementById('feedback-modal');
+            const iconContainer = document.getElementById('modal-icon');
+            const title = document.getElementById('modal-title');
+            const content = document.getElementById('feedback-content');
+
+            modal.style.display = 'flex';
+            content.innerHTML = '';
+
+            if (win) {
+                iconContainer.className = "w-20 h-20 rounded-full mx-auto flex items-center justify-center mb-4 bg-emerald-100 text-emerald-600";
+                iconContainer.innerHTML = '<i data-lucide="trophy" class="w-10 h-10"></i>';
+                title.innerText = "¡Maestro de la Gestión!";
+            } else {
+                iconContainer.className = "w-20 h-20 rounded-full mx-auto flex items-center justify-center mb-4 bg-red-100 text-red-600";
+                iconContainer.innerHTML = '<i data-lucide="alert-circle" class="w-10 h-10"></i>';
+                title.innerText = "Sigue practicando";
+            }
+
+            // Ordenar por categoría para el feedback
+            items.sort((a, b) => a.id - b.id).forEach(item => {
+                const categoryData = categories.find(c => c.id === item.category);
+                content.innerHTML += `
+                    <div class="p-4 rounded-2xl border ${item.correct ? 'border-emerald-100 bg-emerald-50' : 'border-red-100 bg-red-50'}">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider ${item.correct ? 'text-emerald-600' : 'text-red-600'}">
+                                ${item.concept}
+                            </span>
+                            <i data-lucide="${item.correct ? 'check' : 'x'}" class="w-4 h-4 ${item.correct ? 'text-emerald-500' : 'text-red-500'}"></i>
+                        </div>
+                        <p class="text-xs font-bold text-slate-800 mb-1">${item.text}</p>
+                        <p class="text-[10px] text-slate-500 italic">${item.feedback}</p>
+                        <p class="text-[9px] text-indigo-400 mt-2 font-semibold">Ref: Pantalla de ${categoryData.name.split('/')[0]}</p>
+                    </div>
+                `;
+            });
+
+            lucide.createIcons();
+        }
+
+        // Iniciar
+        init();
+    </script>
+</body>
+</html>
